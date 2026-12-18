@@ -15,7 +15,7 @@ desktop.ini
 开题报告_工作副本.docx
 中期报告_模板副本.docx
 
-# �ĵ����ɽű���ݸ壨��������Ŀ���룩
+# 文档生成脚本与草稿（不属于项目代码）
 build_*.py
 fill_docx.py
 style_preview.py
@@ -24,7 +24,10 @@ _mid_dump.txt
 _dump.txt
 build/
 
-
-# ��ʱ��ѹ�����Ŀ¼
+# 临时解压与对照目录
 _incoming/
 
+# 提交汇总包（个人提交用，不入库）
+提交材料/
+NoteMap_中期提交材料.zip
+*.zip
