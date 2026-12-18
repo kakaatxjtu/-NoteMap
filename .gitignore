@@ -24,3 +24,7 @@ _mid_dump.txt
 _dump.txt
 build/
 
+
+# 临时解压与对照目录
+_incoming/
+
