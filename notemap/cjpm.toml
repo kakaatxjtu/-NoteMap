@@ -1,13 +1,13 @@
 [package]
   cjc-version = "1.0.5"
   name = "notemap"
-  description = "nothing here"
-  version = "1.0.0"
-  target-dir = ""
+  description = "NoteMap - Local Structured Markdown Notes and Mind Map Tool in Cangjie"
+  version = "2.0.0"
+  target-dir = "build"
   output-type = "executable"
   compile-option = ""
   override-compile-option = ""
-  link-option = ""
+  link-option = "-L C:\\Windows\\System32 -l winsqlite3"
   package-configuration = {}
 
 [dependencies]

@@ -1,72 +1,296 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NoteMap · 本地知识库</title>
+<title>NoteMap · 仓颉本地结构化笔记与思维导图</title>
 <link rel="stylesheet" href="/app.css"/>
 </head>
 <body>
 <div class="app">
-  <aside class="side">
+  <!-- 左侧边栏：文档树 + 标签 + 索引状态 -->
+  <aside class="sidebar">
     <div class="brand">
-      <div class="logo">N</div>
-      <div class="brand-text">
-        <div class="name">NoteMap</div>
-        <div class="sub">本地 Markdown 知识库</div>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="4" width="7" height="16" rx="1.5"/>
+          <circle cx="18" cy="7" r="2.5"/>
+          <circle cx="18" cy="17" r="2.5"/>
+          <path d="M10 12h3.5a2 2 0 0 0 2-2V9.5M10 12h3.5a2 2 0 0 1 2 2v.5"/>
+        </svg>
       </div>
+      <div class="brand-info">
+        <div class="brand-name">NoteMap</div>
+        <div class="brand-sub">仓颉本地知识库 · SQLite</div>
+      </div>
+      <button id="btn-theme-quick" class="icon-btn" title="切换浅色/深色主题">◐</button>
     </div>
 
     <div class="side-actions">
-      <button id="btn-new-note" class="btn btn-solid">新建笔记</button>
-      <button id="btn-new-folder" class="btn">新建文件夹</button>
+      <button id="btn-new-note" class="btn btn-primary">+ 新建笔记</button>
+      <button id="btn-new-folder" class="btn">+ 文件夹</button>
     </div>
 
-    <div class="search-box">
-      <input id="search" type="text" placeholder="搜索笔记内容…" autocomplete="off"/>
+    <div class="search-trigger-wrap">
+      <button id="btn-open-search" class="search-trigger">
+        <span>全文检索（倒排索引）…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
     </div>
 
-    <div id="search-results" class="search-results hidden"></div>
-
-    <div class="tree-head">
+    <div class="section-head">
       <span>文档树</span>
-      <span id="tree-count" class="muted"></span>
+      <span id="tree-count" class="badge">0 篇</span>
     </div>
     <div id="tree" class="tree"></div>
 
-    <div class="tags-head">标签</div>
-    <div id="tags" class="tags"></div>
+    <div class="section-head">
+      <span>标签筛选</span>
+      <div class="tag-mode-switch">
+        <button id="btn-tag-mode" class="mini-pill" title="点击切换多标签匹配模式">或(OR)</button>
+        <button id="btn-tag-clear" class="mini-pill hidden">清除</button>
+      </div>
+    </div>
+    <div id="tags" class="tags-wrap"></div>
+
+    <div class="side-footer">
+      <div class="index-pill" id="index-status" title="后台协程倒排索引状态">
+        <span class="dot"></span>
+        <span id="index-status-text">索引构建中…</span>
+      </div>
+      <button id="btn-settings" class="btn btn-ghost btn-sm">设置</button>
+    </div>
   </aside>
 
-  <main class="main">
+  <!-- 主工作区 -->
+  <main class="workspace">
     <header class="topbar">
-      <input id="note-title" class="title-input" type="text" placeholder="未选择笔记" disabled/>
-      <div class="top-right">
-        <span id="status" class="status">就绪</span>
-        <button id="btn-snapshots" class="btn btn-ghost">历史版本</button>
-        <button id="btn-tag" class="btn btn-ghost">加标签</button>
-        <button id="btn-map" class="btn btn-ghost">思维导图</button>
+      <div class="title-area">
+        <input id="note-title" class="title-input" type="text" placeholder="请选择或新建一篇笔记" disabled/>
+        <div id="note-tags-bar" class="note-tags-bar"></div>
+      </div>
+      <div class="top-actions">
+        <span id="save-status" class="save-status">就绪</span>
+        <button id="btn-add-tag" class="btn btn-ghost">+ 标签</button>
+        <button id="btn-snapshots" class="btn btn-ghost">历史快照</button>
+        <button id="btn-bench" class="btn btn-ghost">检索压测</button>
+        <button id="btn-toggle-map" class="btn btn-accent">思维导图</button>
       </div>
     </header>
 
-    <section id="editor-wrap" class="panes">
+    <!-- 视图 1：双栏 Markdown 编辑器与实时预览 -->
+    <section id="editor-view" class="editor-panes">
       <div class="pane">
-        <div class="pane-head">Markdown 源码</div>
-        <textarea id="editor" spellcheck="false" placeholder="在这里写 Markdown…"></textarea>
+        <div class="pane-head">
+          <span>MARKDOWN 源码</span>
+          <span id="editor-meta" class="muted">0 行 · 0 字</span>
+        </div>
+        <textarea id="editor" spellcheck="false" placeholder="在此输入 Markdown（支持 # 标题、**加粗**、*斜体*、~~删除线~~、列表、引用、代码块）…"></textarea>
       </div>
       <div class="pane">
-        <div class="pane-head">实时预览</div>
+        <div class="pane-head">
+          <span>实时预览（仓颉 ADT AST 渲染）</span>
+          <span class="muted">离线本地解析</span>
+        </div>
         <article id="preview" class="preview"></article>
       </div>
     </section>
 
-    <section id="map-wrap" class="map-wrap hidden">
-      <div class="pane-head">思维导图
-        <button id="btn-back" class="btn btn-ghost btn-small">返回编辑</button>
+    <!-- 视图 2：交互式思维导图画布 -->
+    <section id="map-view" class="map-view hidden">
+      <div class="map-toolbar">
+        <div class="map-tools-left">
+          <button id="btn-map-back" class="btn btn-sm">← 返回编辑</button>
+          <span id="map-mode-badge" class="map-mode-badge" title="当前导图存储模式">双向同步</span>
+          <span class="divider"></span>
+          <button id="btn-map-undo" class="btn btn-ghost btn-sm" title="撤销 (Ctrl+Z)" disabled>↶</button>
+          <button id="btn-map-redo" class="btn btn-ghost btn-sm" title="重做 (Ctrl+Y)" disabled>↷</button>
+          <span class="divider"></span>
+          <button id="btn-map-add-child" class="btn btn-sm btn-primary" title="新增子节点 (Tab)">+ 子节点</button>
+          <button id="btn-map-add-sib" class="btn btn-sm" title="新增同级节点 (Enter)">+ 同级</button>
+          <button id="btn-map-add-root" class="btn btn-sm" title="新增独立根主题">+ 新主题</button>
+          <button id="btn-map-rename" class="btn btn-sm" title="多行就地编辑节点 (双击 / F2)">编辑</button>
+          <button id="btn-map-delete" class="btn btn-sm btn-danger" title="删除节点及子树 (Delete)">删除</button>
+          <button id="btn-map-jump" class="btn btn-sm" title="跳回 Markdown 对应行">定位源码</button>
+          <button id="btn-map-solidify" class="btn btn-sm" title="将当前导图结构写入为标准 Markdown 大纲（原版自动存快照）">写入 MD</button>
+          <button id="btn-map-reset" class="btn btn-ghost btn-sm hidden" title="清除自主修改草稿，重新从文章原文生成导图">重从文章生成</button>
+        </div>
+        <div class="map-tools-right">
+          <div class="map-search-wrap">
+            <input id="map-search-input" class="map-search-input" type="text" placeholder="导图内搜索…" autocomplete="off"/>
+            <span id="map-search-count" class="map-search-count"></span>
+          </div>
+          <select id="map-layout-select" class="select-sm" title="切换导图布局模式">
+            <option value="right">向右树形</option>
+            <option value="both" selected>双向放射</option>
+            <option value="down">组织架构</option>
+          </select>
+          <button id="btn-map-expand-text" class="btn btn-ghost btn-sm" title="批量展开或收起所有超长节点全文">展开全文</button>
+          <button id="btn-map-expand" class="btn btn-ghost btn-sm">全展分支</button>
+          <button id="btn-map-collapse" class="btn btn-ghost btn-sm">折叠二级</button>
+          <button id="btn-map-zoom-out" class="btn btn-ghost btn-sm">−</button>
+          <span id="map-zoom-label" class="zoom-label">100%</span>
+          <button id="btn-map-zoom-in" class="btn btn-ghost btn-sm">+</button>
+          <button id="btn-map-fit" class="btn btn-ghost btn-sm">适应</button>
+          <button id="btn-map-svg" class="btn btn-sm" title="导出无损矢量 SVG（适合插入 PPT/论文）">SVG</button>
+          <button id="btn-map-png" class="btn btn-accent btn-sm" title="导出 2x 高清 PNG">PNG</button>
+        </div>
       </div>
-      <div id="map" class="map"></div>
+      <div class="map-hint">自由修改：单击节点显示悬浮编辑条 · <strong>右键节点</strong>打开完整菜单 · 双击/<code>F2</code> 多行改内容 · <code>Tab</code> 加子节点 · <code>Enter</code> 加同级 · <code>Ctrl+Z/Y</code> 撤销重做 · 拖拽调整父子归属。</div>
+      <div id="map-stage" class="map-stage">
+        <svg id="map-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <textarea id="map-inline-input" class="map-inline-input hidden" rows="3" placeholder="输入节点内容（Enter 保存，Esc 取消）"></textarea>
+        <div id="map-node-bar" class="map-node-bar hidden">
+          <button data-nb="add_child" title="添加子节点 (Tab)">+子</button>
+          <button data-nb="add_sibling" title="添加同级节点 (Enter)">+同级</button>
+          <button data-nb="rename" title="多行编辑内容 (F2)">编辑</button>
+          <span class="nb-sep"></span>
+          <button data-nb="move_up" title="同级上移一位">↑</button>
+          <button data-nb="move_down" title="同级下移一位">↓</button>
+          <button data-nb="promote" title="提升一级">⇤</button>
+          <button data-nb="demote" title="降级为上一兄弟子节点">⇥</button>
+          <span class="nb-sep"></span>
+          <button data-nb="delete" class="nb-del" title="删除节点及子树 (Del)">删</button>
+        </div>
+        <div id="map-context-menu" class="map-context-menu hidden">
+          <button data-cm="rename">编辑节点内容 (F2)</button>
+          <button data-cm="add_child">+ 添加子节点 (Tab)</button>
+          <button data-cm="add_sibling">+ 添加同级节点 (Enter)</button>
+          <button data-cm="add_root">+ 新增独立根主题</button>
+          <div class="cm-sep"></div>
+          <button data-cm="move_up">上移一位</button>
+          <button data-cm="move_down">下移一位</button>
+          <button data-cm="promote">提升层级（升级）</button>
+          <button data-cm="demote">降为上一兄弟子节点</button>
+          <div class="cm-sep"></div>
+          <button data-cm="toggle_full">展开 / 收起节点全文</button>
+          <button data-cm="jump">定位至源码行</button>
+          <div class="cm-sep"></div>
+          <button data-cm="delete" class="cm-danger">删除节点及子树 (Del)</button>
+        </div>
+        <div id="map-fulltext-card" class="map-fulltext-card hidden">
+          <div class="map-ft-head">
+            <span id="map-ft-meta" class="muted">节点完整内容</span>
+            <div class="map-ft-actions">
+              <button id="btn-ft-toggle" class="btn btn-ghost btn-sm">收起节点</button>
+              <button id="btn-ft-copy" class="btn btn-ghost btn-sm">复制</button>
+              <button id="btn-ft-jump" class="btn btn-ghost btn-sm">定位源码</button>
+              <button id="btn-ft-close" class="icon-btn" title="关闭">×</button>
+            </div>
+          </div>
+          <div id="map-ft-body" class="map-ft-body"></div>
+        </div>
+        <div id="map-minimap" class="map-minimap" title="点击或拖拽小地图快速定位视野">
+          <svg id="map-minimap-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
     </section>
   </main>
+</div>
+
+<!-- 弹窗 1：全文检索（倒排索引）与性能压测 -->
+<div id="search-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close="search-modal"></div>
+  <div class="modal-card modal-lg">
+    <div class="modal-head">
+      <div class="modal-title">全文检索 · 仓颉自研倒排索引</div>
+      <div class="search-mode-group">
+        <label class="radio-chip"><input type="radio" name="search-mode" value="inverted" checked/> 倒排索引</label>
+        <label class="radio-chip"><input type="radio" name="search-mode" value="linear"/> 线性遍历(对照)</label>
+      </div>
+      <button class="icon-btn" data-close="search-modal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="search-input-row">
+        <input id="modal-search-input" type="text" placeholder="输入中文或英文关键词（支持空格多词检索，如：仓颉 协程）…" autocomplete="off"/>
+        <button id="btn-rebuild-index" class="btn btn-sm">重建索引</button>
+      </div>
+      <div id="search-meta" class="search-meta">输入关键词即时检索，优先命中标题与高相关段落</div>
+      <div id="modal-search-results" class="search-hits"></div>
+
+      <div class="bench-box">
+        <div class="bench-head">
+          <div>
+            <strong>答辩性能压测：倒排索引 vs 线性遍历</strong>
+            <span class="muted">（纯本机仓颉实时生成 100 篇结构化笔记运行 25 组中英文查询）</span>
+          </div>
+          <div class="bench-controls">
+            <select id="bench-count" class="select-sm">
+              <option value="100" selected>100 篇笔记</option>
+              <option value="300">300 篇笔记</option>
+              <option value="500">500 篇笔记</option>
+              <option value="1000">1000 篇笔记</option>
+            </select>
+            <button id="btn-run-bench" class="btn btn-primary btn-sm">运行压测</button>
+          </div>
+        </div>
+        <div id="bench-result" class="bench-result muted">点击「运行压测」实时对比建索耗时与检索加速比。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗 2：历史快照（最多 5 份） -->
+<div id="snap-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close="snap-modal"></div>
+  <div class="modal-card modal-lg">
+    <div class="modal-head">
+      <div class="modal-title">历史快照（SQLite 管理 · 每篇最多保留 5 份）</div>
+      <button class="icon-btn" data-close="snap-modal">×</button>
+    </div>
+    <div class="modal-body snap-layout">
+      <div id="snap-list" class="snap-list"></div>
+      <div class="snap-preview-col">
+        <div class="snap-preview-head">
+          <span id="snap-preview-title" class="muted">选择左侧一份历史版本查看内容</span>
+          <button id="btn-snap-restore" class="btn btn-primary btn-sm" disabled>恢复此版本</button>
+        </div>
+        <pre id="snap-preview-content" class="snap-preview-code"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 弹窗 3：主题与排版设置 -->
+<div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-backdrop" data-close="settings-modal"></div>
+  <div class="modal-card modal-sm">
+    <div class="modal-head">
+      <div class="modal-title">外观与编辑器设置</div>
+      <button class="icon-btn" data-close="settings-modal">×</button>
+    </div>
+    <div class="modal-body settings-body">
+      <div class="setting-row">
+        <label>主题配色</label>
+        <div class="theme-cards">
+          <button class="theme-card" data-theme-choice="light">
+            <span class="swatch swatch-light"></span>
+            <span>纸墨浅色 (Light)</span>
+          </button>
+          <button class="theme-card" data-theme-choice="dark">
+            <span class="swatch swatch-dark"></span>
+            <span>夜览深色 (Dark)</span>
+          </button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label>源码字号 <strong id="val-editor-fs">14px</strong></label>
+        <input id="range-editor-fs" type="range" min="12" max="20" step="1" value="14"/>
+      </div>
+      <div class="setting-row">
+        <label>预览字号 <strong id="val-preview-fs">15px</strong></label>
+        <input id="range-preview-fs" type="range" min="12" max="20" step="1" value="15"/>
+      </div>
+      <div class="setting-row">
+        <label>正文行高 <strong id="val-line-height">1.80</strong></label>
+        <input id="range-line-height" type="range" min="1.4" max="2.2" step="0.1" value="1.8"/>
+      </div>
+      <div class="setting-foot">
+        <span class="muted">所有设置均持久化保存至本机 SQLite 数据库</span>
+        <button id="btn-save-settings" class="btn btn-primary btn-sm">保存设置</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="toast" class="toast hidden"></div>

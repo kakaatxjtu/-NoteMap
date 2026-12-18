@@ -31,3 +31,6 @@ _incoming/
 提交材料/
 NoteMap_中期提交材料.zip
 *.zip
+
+# 结题版运行时数据
+notemap/data/
